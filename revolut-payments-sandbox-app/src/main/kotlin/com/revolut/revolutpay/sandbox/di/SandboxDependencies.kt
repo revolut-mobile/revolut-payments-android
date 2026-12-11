@@ -3,9 +3,15 @@ package com.revolut.revolutpay.sandbox.di
 import android.content.Context
 import com.revolut.revolutpay.sandbox.BuildConfig
 import com.revolut.revolutpay.sandbox.Configuration
+import com.revolut.revolutpay.sandbox.network.ApiVersionInterceptor
+import com.revolut.revolutpay.sandbox.network.AuthInterceptor
+import com.revolut.revolutpay.sandbox.network.CheckoutApi
 import com.revolut.revolutpay.sandbox.network.DeviceHeadersInterceptor
+import com.revolut.revolutpay.sandbox.network.SandboxManagementApi
 import com.revolut.revolutpay.sandbox.network.SignInApi
+import com.revolut.revolutpay.sandbox.repository.CheckoutRepository
 import com.revolut.revolutpay.sandbox.repository.SignInRepository
+import com.revolut.revolutpay.sandbox.storage.AuthTokenStore
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -23,26 +29,54 @@ internal object SandboxDependencies {
     internal lateinit var signInRepository: SignInRepository
         private set
 
+    internal lateinit var checkoutRepository: CheckoutRepository
+        private set
+
     fun configure(context: Context) {
         val appContext = context.applicationContext
+        val authTokenStore = AuthTokenStore()
         val okHttpClient = OkHttpClient.Builder()
             .addInterceptor(DeviceHeadersInterceptor(appContext))
-            .addInterceptor(
-                HttpLoggingInterceptor().apply {
-                    level = if (BuildConfig.DEBUG) {
-                        HttpLoggingInterceptor.Level.BODY
-                    } else {
-                        HttpLoggingInterceptor.Level.NONE
-                    }
-                },
-            )
+            .addInterceptor(ApiVersionInterceptor())
+            .addInterceptor(loggingInterceptor())
+            .build()
+        val authenticatedOkHttpClient = OkHttpClient.Builder()
+            .addInterceptor(DeviceHeadersInterceptor(appContext))
+            .addInterceptor(ApiVersionInterceptor())
+            .addInterceptor(AuthInterceptor(authTokenStore))
+            .addInterceptor(loggingInterceptor())
             .build()
         val merchantRetrofit = Retrofit.Builder()
             .baseUrl(Configuration.Endpoints.MERCHANT_BASE_URL + "/")
             .client(okHttpClient)
             .addConverterFactory(converterFactory)
             .build()
+        val authenticatedMerchantRetrofit = Retrofit.Builder()
+            .baseUrl(Configuration.Endpoints.MERCHANT_BASE_URL + "/")
+            .client(authenticatedOkHttpClient)
+            .addConverterFactory(converterFactory)
+            .build()
+        val sandboxManagementRetrofit = Retrofit.Builder()
+            .baseUrl(Configuration.Endpoints.SANDBOX_MANAGEMENT_BASE_URL + "/")
+            .client(okHttpClient)
+            .addConverterFactory(converterFactory)
+            .build()
 
-        signInRepository = SignInRepository(merchantRetrofit.create(SignInApi::class.java))
+        signInRepository = SignInRepository(
+            api = merchantRetrofit.create(SignInApi::class.java),
+            authTokenStore = authTokenStore,
+        )
+        checkoutRepository = CheckoutRepository(
+            checkoutApi = authenticatedMerchantRetrofit.create(CheckoutApi::class.java),
+            sandboxManagementApi = sandboxManagementRetrofit.create(SandboxManagementApi::class.java),
+        )
+    }
+}
+
+private fun loggingInterceptor(): HttpLoggingInterceptor = HttpLoggingInterceptor().apply {
+    level = if (BuildConfig.DEBUG) {
+        HttpLoggingInterceptor.Level.BODY
+    } else {
+        HttpLoggingInterceptor.Level.NONE
     }
 }
