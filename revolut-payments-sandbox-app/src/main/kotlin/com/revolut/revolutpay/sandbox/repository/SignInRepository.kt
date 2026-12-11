@@ -25,7 +25,7 @@ internal class SignInRepository(
                 otp = otp,
             ),
         ).toAuthToken()
-        authTokenStore.setAccessToken(authToken.accessToken)
+        authTokenStore.accessToken = authToken.accessToken
         return authToken
     }
 }

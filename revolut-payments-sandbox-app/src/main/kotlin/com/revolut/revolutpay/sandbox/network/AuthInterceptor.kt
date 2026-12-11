@@ -7,7 +7,7 @@ import okhttp3.Response
 internal class AuthInterceptor(private val authTokenStore: AuthTokenStore) : Interceptor {
 
     override fun intercept(chain: Interceptor.Chain): Response {
-        val accessToken = authTokenStore.getAccessToken()
+        val accessToken = authTokenStore.accessToken
             ?: return chain.proceed(chain.request())
         val request = chain.request().newBuilder()
             .header("Authorization", "Basic $accessToken")
