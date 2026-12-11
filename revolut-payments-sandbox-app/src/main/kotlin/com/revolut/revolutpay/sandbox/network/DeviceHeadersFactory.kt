@@ -20,9 +20,7 @@ internal class DeviceHeadersFactory(context: Context) {
         )
 
     private fun userAgent(): String =
-        "Revolut/${bundleIdentifier()} ${clientVersion()} (${deviceModel()}; Android ${Build.VERSION.RELEASE})"
-
-    private fun bundleIdentifier(): String = appContext.packageName
+        "Revolut/com.revolut.sandbox-revolut-payments ${clientVersion()} (${deviceModel()}; Android ${Build.VERSION.RELEASE})"
 
     private fun clientVersion(): String =
         runCatching {

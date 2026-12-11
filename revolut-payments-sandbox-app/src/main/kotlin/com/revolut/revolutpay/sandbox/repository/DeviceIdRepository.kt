@@ -2,6 +2,7 @@ package com.revolut.revolutpay.sandbox.repository
 
 import android.content.Context
 import java.util.UUID
+import androidx.core.content.edit
 
 internal class DeviceIdRepository(context: Context) {
 
@@ -11,7 +12,7 @@ internal class DeviceIdRepository(context: Context) {
         preferences.getString(DEVICE_ID_KEY, null)?.let { return it }
 
         val deviceId = UUID.randomUUID().toString()
-        preferences.edit().putString(DEVICE_ID_KEY, deviceId).apply()
+        preferences.edit { putString(DEVICE_ID_KEY, deviceId) }
         return deviceId
     }
 
