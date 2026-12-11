@@ -10,4 +10,3 @@ class SandboxApplication : Application() {
         SandboxDependencies.configure(this)
     }
 }
-
