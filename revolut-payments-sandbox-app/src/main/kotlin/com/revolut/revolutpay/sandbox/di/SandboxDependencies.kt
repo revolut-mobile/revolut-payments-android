@@ -5,9 +5,9 @@ import com.revolut.revolutpay.sandbox.BuildConfig
 import com.revolut.revolutpay.sandbox.Configuration
 import com.revolut.revolutpay.sandbox.network.ApiVersionInterceptor
 import com.revolut.revolutpay.sandbox.network.AuthInterceptor
-import com.revolut.revolutpay.sandbox.network.CheckoutApi
+import com.revolut.revolutpay.sandbox.network.CheckoutService
 import com.revolut.revolutpay.sandbox.network.DeviceHeadersInterceptor
-import com.revolut.revolutpay.sandbox.network.SandboxManagementApi
+import com.revolut.revolutpay.sandbox.network.SandboxManagementService
 import com.revolut.revolutpay.sandbox.network.SignInApi
 import com.revolut.revolutpay.sandbox.repository.CheckoutRepository
 import com.revolut.revolutpay.sandbox.repository.SignInRepository
@@ -67,8 +67,8 @@ internal object SandboxDependencies {
             authTokenStore = authTokenStore,
         )
         checkoutRepository = CheckoutRepository(
-            checkoutApi = authenticatedMerchantRetrofit.create(CheckoutApi::class.java),
-            sandboxManagementApi = sandboxManagementRetrofit.create(SandboxManagementApi::class.java),
+            checkoutService = authenticatedMerchantRetrofit.create(CheckoutService::class.java),
+            sandboxManagementService = sandboxManagementRetrofit.create(SandboxManagementService::class.java),
         )
     }
 }

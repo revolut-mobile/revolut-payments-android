@@ -4,12 +4,12 @@ import com.revolut.revolutpay.sandbox.model.Payment
 import kotlinx.serialization.Serializable
 
 @Serializable
-internal data class PaymentResponse(
+internal data class PaymentDto(
     val token: String,
     val state: String,
 ) {
 
-    fun toPayment(): Payment {
+    fun toDomain(): Payment {
         val paymentState = when (state) {
             "authorisation_passed", "authorisation_started", "authentication_verified",
             "capture_started", "captured", "completing", "completed", "authorised",

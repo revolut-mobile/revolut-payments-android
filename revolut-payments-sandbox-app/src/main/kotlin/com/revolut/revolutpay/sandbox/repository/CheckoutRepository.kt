@@ -3,19 +3,19 @@ package com.revolut.revolutpay.sandbox.repository
 import com.revolut.revolutpay.sandbox.model.InitiatePaymentRequest
 import com.revolut.revolutpay.sandbox.model.Payment
 import com.revolut.revolutpay.sandbox.model.PaymentMethod
-import com.revolut.revolutpay.sandbox.network.CheckoutApi
-import com.revolut.revolutpay.sandbox.network.SandboxManagementApi
+import com.revolut.revolutpay.sandbox.network.CheckoutService
+import com.revolut.revolutpay.sandbox.network.SandboxManagementService
 import java.time.ZonedDateTime
 
 internal class CheckoutRepository(
-    private val checkoutApi: CheckoutApi,
-    private val sandboxManagementApi: SandboxManagementApi,
+    private val checkoutService: CheckoutService,
+    private val sandboxManagementService: SandboxManagementService,
 ) {
 
     suspend fun getPaymentMethods(merchantPublicKey: String): List<PaymentMethod> =
-        checkoutApi.getPaymentMethods(
+        checkoutService.getPaymentMethods(
             merchantPublicKey = merchantPublicKey,
-        ).toPaymentMethods()
+        ).toDomain()
 
     suspend fun initiatePayment(
         orderToken: String,
@@ -23,7 +23,7 @@ internal class CheckoutRepository(
         screenWidth: Int,
         screenHeight: Int,
     ): Payment =
-        checkoutApi.initiatePayment(
+        checkoutService.initiatePayment(
             orderToken = orderToken,
             request = InitiatePaymentRequest(
                 paymentMethod = InitiatePaymentRequest.PaymentMethod(
@@ -35,11 +35,11 @@ internal class CheckoutRepository(
                     ),
                 ),
             ),
-        ).toPayment()
+        ).toDomain()
 
     private fun timeZoneUtcOffset(): Int = ZonedDateTime.now().offset.totalSeconds / 60
 
     suspend fun acceptPayment(paymentToken: String) {
-        sandboxManagementApi.acceptPayment(paymentToken)
+        sandboxManagementService.acceptPayment(paymentToken)
     }
 }
