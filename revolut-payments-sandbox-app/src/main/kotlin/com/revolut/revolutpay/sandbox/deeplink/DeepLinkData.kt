@@ -9,9 +9,7 @@ internal data class DeepLinkData(
     val checkoutMode: CheckoutMode,
     val source: String?,
     val bnplRequested: Boolean,
-    val shouldAppendParamsAsHash: Boolean,
-    val paymentConfiguration: PaymentConfiguration?,
-    val rampOrder: String?,
+    val paymentTokenToConfirm: String?,
     val preferredMode: String?,
     val features: Set<String>,
 ) {
@@ -31,16 +29,4 @@ internal data class DeepLinkData(
 
         data class Regular(val requestShipping: Boolean) : CheckoutMode
     }
-
-    internal data class PaymentConfiguration(
-        val paymentTokenToConfirm: String?,
-        val splitBillParams: SplitBillPaymentParams?,
-        val paymentIntentId: String?,
-    )
-
-    internal data class SplitBillPaymentParams(
-        val amount: Long,
-        val tipAmount: Long?,
-        val idempotencyKey: String?,
-    )
 }
