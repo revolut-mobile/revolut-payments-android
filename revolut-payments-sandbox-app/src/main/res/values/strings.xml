@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Revolut Payments Sandbox</string>
+    <string name="close">Close</string>
+    <string name="checkout_title">Checkout</string>
+    <string name="pay">Pay</string>
+    <string name="save_payment_method_footer">I allow the merchant to store my payment details and charge me automatically</string>
+    <string name="launch_payment_from_your_app">Launch payment from your app</string>
+    <string name="error_generic">Something went wrong</string>
+    <string name="try_again">Try again</string>
 </resources>

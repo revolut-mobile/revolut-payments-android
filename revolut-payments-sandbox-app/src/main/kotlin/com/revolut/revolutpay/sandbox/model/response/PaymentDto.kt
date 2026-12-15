@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 internal data class PaymentDto(
     val token: String,
     val state: String,
+    val reason: String? = null,
 ) {
 
     fun toDomain(): Payment {
@@ -19,6 +20,6 @@ internal data class PaymentDto(
 
             else -> Payment.State.FAILURE
         }
-        return Payment(token, paymentState)
+        return Payment(token, paymentState, reason)
     }
 }

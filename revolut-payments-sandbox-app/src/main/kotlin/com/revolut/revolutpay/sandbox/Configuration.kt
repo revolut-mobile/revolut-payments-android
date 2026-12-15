@@ -10,4 +10,9 @@ internal object Configuration {
     object Headers {
         const val REVOLUT_API_VERSION = "2025-06-04"
     }
+
+    object Sandbox {
+        const val PHONE = "+447754634147"
+        const val OTP = "1234"
+    }
 }
