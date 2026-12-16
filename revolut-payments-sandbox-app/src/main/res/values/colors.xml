@@ -2,5 +2,8 @@
 <resources>
     <color name="placeholder">#E5E5EA</color>
     <color name="pay_button">#007AFF</color>
+    <color name="payment_success">#00B25C</color>
+    <color name="payment_failure">#E5484D</color>
+    <color name="payment_result_icon">#FFFFFF</color>
     <color name="pay_progress_indicator">#FFFFFF</color>
 </resources>
