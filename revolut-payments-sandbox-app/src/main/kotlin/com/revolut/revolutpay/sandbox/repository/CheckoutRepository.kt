@@ -58,7 +58,6 @@ internal class CheckoutRepository(
     private fun timeZoneUtcOffset(): Int = ZonedDateTime.now().offset.totalSeconds / 60
 
     private companion object {
-
         const val REVOLUT_ACCOUNT_PAYMENT_METHOD_TYPE = "REVOLUT_ACCOUNT"
     }
 }

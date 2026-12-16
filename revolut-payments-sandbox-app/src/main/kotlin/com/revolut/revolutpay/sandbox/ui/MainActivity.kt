@@ -4,13 +4,13 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
-import android.widget.ViewFlipper
 import androidx.activity.addCallback
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isVisible
+import androidx.constraintlayout.widget.Group
 import com.google.android.material.button.MaterialButton
 import androidx.lifecycle.lifecycleScope
 import com.revolut.revolutpay.sandbox.R
@@ -23,9 +23,11 @@ class MainActivity : AppCompatActivity() {
 
     private val deeplinkParser = DeeplinkParser()
 
-    private lateinit var viewFlipper: ViewFlipper
-    private lateinit var buttonContainer: View
-    private lateinit var payButton: View
+    private lateinit var closeButton: View
+    private lateinit var contentGroup: Group
+    private lateinit var progressBar: View
+    private lateinit var errorTextView: View
+    private lateinit var payButton: MaterialButton
     private lateinit var payProgressIndicator: View
     private lateinit var footerTextView: TextView
     private lateinit var launchPromptTextView: TextView
@@ -42,20 +44,17 @@ class MainActivity : AppCompatActivity() {
             WindowInsetsCompat.CONSUMED
         }
 
-        findViewById<View>(R.id.closeButton).setOnClickListener { closeCheckout() }
-        buttonContainer = findViewById(R.id.buttonContainer)
+        closeButton = findViewById(R.id.closeButton)
+        contentGroup = findViewById(R.id.contentGroup)
+        progressBar = findViewById(R.id.progressBar)
+        errorTextView = findViewById(R.id.errorTextView)
         payButton = findViewById(R.id.payButton)
         payProgressIndicator = findViewById(R.id.payProgressIndicator)
         footerTextView = findViewById(R.id.footerTextView)
-        payButton.setOnClickListener {
-            if (viewModel.state.value is MainViewModelState.Error) {
-                viewModel.tryAgain()
-            } else {
-                viewModel.onPayButtonTap()
-            }
-        }
-        viewFlipper = findViewById(R.id.viewFlipper)
         launchPromptTextView = findViewById(R.id.launchPromptTextView)
+
+        closeButton.setOnClickListener { closeCheckout() }
+        payButton.setOnClickListener { viewModel.onActionButtonTap() }
 
         lifecycleScope.launch {
             viewModel.state.collect { state -> render(state) }
@@ -80,29 +79,43 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render(state: MainViewModelState) {
-        viewFlipper.displayedChild = when (state) {
-            is MainViewModelState.Loading -> LOADING_STATE_INDEX
-            is MainViewModelState.Error -> ERROR_STATE_INDEX
-            else -> CONTENT_STATE_INDEX
-        }
+        val loading = state is MainViewModelState.Loading
+        val error = state is MainViewModelState.Error
+        progressBar.isVisible = loading
+        errorTextView.isVisible = error
+        contentGroup.isVisible = !loading && !error
         launchPromptTextView.isVisible = state is MainViewModelState.Idle
-        val signedIn = state as? MainViewModelState.SignedIn
-        val error = state as? MainViewModelState.Error
-        buttonContainer.isVisible = signedIn != null || error != null
-        payButton.isEnabled = error != null || signedIn?.processing == false
-        (payButton as MaterialButton).text = when {
-            error != null -> getString(R.string.try_again)
-            signedIn?.processing == true -> ""
-            else -> getString(R.string.pay)
+        when (state) {
+            MainViewModelState.Idle,
+            MainViewModelState.Loading,
+            MainViewModelState.PaymentSucceeded,
+            is MainViewModelState.PaymentFailed,
+            -> hideButtonRow()
+
+            MainViewModelState.Error -> showTryAgainButton()
+            is MainViewModelState.SignedIn -> showPayButton(state)
         }
-        payProgressIndicator.isVisible = signedIn?.processing == true
-        footerTextView.isVisible = signedIn != null && signedIn.saveFor != null
     }
 
-    private companion object {
+    private fun hideButtonRow() {
+        payButton.isVisible = false
+        payProgressIndicator.isVisible = false
+        footerTextView.isVisible = false
+    }
 
-        const val LOADING_STATE_INDEX = 0
-        const val CONTENT_STATE_INDEX = 1
-        const val ERROR_STATE_INDEX = 2
+    private fun showTryAgainButton() {
+        payButton.isVisible = true
+        payButton.isEnabled = true
+        payButton.text = getString(R.string.try_again)
+        payProgressIndicator.isVisible = false
+        footerTextView.isVisible = false
+    }
+
+    private fun showPayButton(state: MainViewModelState.SignedIn) {
+        payButton.isVisible = true
+        payButton.isEnabled = !state.processing
+        payButton.text = if (state.processing) "" else getString(R.string.pay)
+        payProgressIndicator.isVisible = state.processing
+        footerTextView.isVisible = state.saveFor != null
     }
 }

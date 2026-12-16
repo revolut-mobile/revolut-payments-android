@@ -41,10 +41,18 @@ internal class MainViewModel(
         flowJob = viewModelScope.launch { loadData(deepLink) }
     }
 
+    fun onActionButtonTap() {
+        when (_state.value) {
+            is MainViewModelState.Error -> tryAgain()
+            is MainViewModelState.SignedIn -> onPayButtonTap()
+            else -> Unit
+        }
+    }
+
     fun onPayButtonTap() {
         val state = _state.value
         if (state !is MainViewModelState.SignedIn || state.processing) return
-        val deepLink = deepLink ?: return
+        val deepLink = requireNotNull(deepLink)
         _state.value = state.copy(processing = true)
         flowJob?.cancel()
         flowJob = viewModelScope.launch { processPayment(deepLink, state.userPaymentMethodId) }
