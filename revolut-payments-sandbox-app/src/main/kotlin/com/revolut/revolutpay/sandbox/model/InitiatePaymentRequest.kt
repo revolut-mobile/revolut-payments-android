@@ -11,6 +11,7 @@ internal class InitiatePaymentRequest(
     @Serializable
     class PaymentMethod(
         @SerialName("user_payment_method_id") val userPaymentMethodId: String,
+        @SerialName("save_for") val saveFor: String? = null,
         val environment: Environment,
     ) {
         val type: String = "revolut_pay"

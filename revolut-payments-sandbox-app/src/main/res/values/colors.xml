@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="placeholder">#E5E5EA</color>
+    <color name="pay_button">#007AFF</color>
+    <color name="pay_progress_indicator">#FFFFFF</color>
+</resources>

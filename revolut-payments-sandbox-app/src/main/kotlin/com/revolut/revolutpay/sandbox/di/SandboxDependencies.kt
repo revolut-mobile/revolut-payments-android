@@ -9,9 +9,13 @@ import com.revolut.revolutpay.sandbox.network.CheckoutService
 import com.revolut.revolutpay.sandbox.network.DeviceHeadersInterceptor
 import com.revolut.revolutpay.sandbox.network.SandboxManagementService
 import com.revolut.revolutpay.sandbox.network.SignInApi
+import com.revolut.revolutpay.sandbox.provider.ScreenDimensionsProvider
 import com.revolut.revolutpay.sandbox.repository.CheckoutRepository
 import com.revolut.revolutpay.sandbox.repository.SignInRepository
 import com.revolut.revolutpay.sandbox.storage.AuthTokenStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -22,6 +26,7 @@ import retrofit2.converter.kotlinx.serialization.asConverterFactory
 private val converterFactory = Json {
     encodeDefaults = true
     ignoreUnknownKeys = true
+    explicitNulls = false
 }.asConverterFactory("application/json".toMediaType())
 
 internal object SandboxDependencies {
@@ -31,6 +36,8 @@ internal object SandboxDependencies {
 
     internal lateinit var checkoutRepository: CheckoutRepository
         private set
+
+    internal val applicationScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     fun configure(context: Context) {
         val appContext = context.applicationContext
@@ -68,7 +75,9 @@ internal object SandboxDependencies {
         )
         checkoutRepository = CheckoutRepository(
             checkoutService = authenticatedMerchantRetrofit.create(CheckoutService::class.java),
+            publicCheckoutService = merchantRetrofit.create(CheckoutService::class.java),
             sandboxManagementService = sandboxManagementRetrofit.create(SandboxManagementService::class.java),
+            screenDimensionsProvider = ScreenDimensionsProvider(appContext),
         )
     }
 }
