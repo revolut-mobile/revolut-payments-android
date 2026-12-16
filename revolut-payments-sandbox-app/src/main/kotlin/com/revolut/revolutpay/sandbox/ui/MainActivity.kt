@@ -86,13 +86,13 @@ class MainActivity : AppCompatActivity() {
         contentGroup.isVisible = !loading && !error
         launchPromptTextView.isVisible = state is MainViewModelState.Idle
         when (state) {
-            MainViewModelState.Idle,
-            MainViewModelState.Loading,
-            MainViewModelState.PaymentSucceeded,
+            is MainViewModelState.Idle,
+            is MainViewModelState.Loading,
+            is MainViewModelState.PaymentSucceeded,
             is MainViewModelState.PaymentFailed,
             -> hideButtonRow()
 
-            MainViewModelState.Error -> showTryAgainButton()
+            is MainViewModelState.Error -> showTryAgainButton()
             is MainViewModelState.SignedIn -> showPayButton(state)
         }
     }
