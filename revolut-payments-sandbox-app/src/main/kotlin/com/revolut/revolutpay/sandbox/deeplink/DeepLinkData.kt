@@ -16,8 +16,8 @@ internal data class DeepLinkData(
 
     val saveFor: String?
         get() = when (checkoutMode) {
-            CheckoutMode.MerchantInitiated -> "MERCHANT"
-            CheckoutMode.CustomerInitiated -> "CUSTOMER"
+            is CheckoutMode.MerchantInitiated -> "MERCHANT"
+            is CheckoutMode.CustomerInitiated -> "CUSTOMER"
             is CheckoutMode.Regular -> null
         }
 
