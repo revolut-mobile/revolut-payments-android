@@ -118,22 +118,38 @@ class MainActivity : AppCompatActivity() {
         errorTextView.isVisible = error
         contentGroup.isVisible = !loading && !error
         launchPromptTextView.isVisible = state is MainViewModelState.Idle
-        when (state) {
-            is MainViewModelState.Idle,
-            is MainViewModelState.Loading,
-            -> hideButtonRow()
+        renderPaymentResultSheet(state)
+        renderButtonRow(state)
+    }
 
+    private fun renderPaymentResultSheet(state: MainViewModelState) {
+        when (state) {
             is MainViewModelState.PaymentSucceeded ->
                 PaymentResultBottomSheet.show(supportFragmentManager, isSuccess = true, reason = null)
 
             is MainViewModelState.PaymentFailed ->
                 PaymentResultBottomSheet.show(supportFragmentManager, isSuccess = false, reason = state.reason)
 
+            MainViewModelState.Idle,
+            MainViewModelState.Loading,
+            MainViewModelState.Error,
+            is MainViewModelState.SignedIn,
+            -> PaymentResultBottomSheet.dismissIfShowing(supportFragmentManager)
+        }
+    }
+
+    private fun renderButtonRow(state: MainViewModelState) {
+        when (state) {
+            MainViewModelState.Idle,
+            MainViewModelState.Loading,
+            -> hideButtonRow()
+
+            is MainViewModelState.PaymentSucceeded,
+            is MainViewModelState.PaymentFailed,
+            -> Unit
+
             is MainViewModelState.Error -> showTryAgainButton()
             is MainViewModelState.SignedIn -> showPayButton(state)
-        }
-        if (state !is MainViewModelState.PaymentSucceeded && state !is MainViewModelState.PaymentFailed) {
-            PaymentResultBottomSheet.dismissIfShowing(supportFragmentManager)
         }
     }
 
