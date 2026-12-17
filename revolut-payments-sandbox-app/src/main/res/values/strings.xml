@@ -4,6 +4,10 @@
     <string name="close">Close</string>
     <string name="checkout_title">Checkout</string>
     <string name="pay">Pay</string>
+    <string name="payment_successful">Successful payment</string>
+    <string name="payment_successful_description">You\'ll be redirected to the merchant</string>
+    <string name="payment_failed">Unable to process payment</string>
+    <string name="payment_failed_description">Please try again</string>
     <string name="save_payment_method_footer">I allow the merchant to store my payment details and charge me automatically</string>
     <string name="launch_payment_from_your_app">Launch payment from your app</string>
     <string name="error_generic">Something went wrong</string>

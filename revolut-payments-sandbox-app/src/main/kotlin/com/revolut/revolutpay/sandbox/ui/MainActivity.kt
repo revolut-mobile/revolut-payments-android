@@ -1,7 +1,10 @@
 package com.revolut.revolutpay.sandbox.ui
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.view.View
 import android.widget.TextView
 import androidx.activity.addCallback
@@ -56,8 +59,20 @@ class MainActivity : AppCompatActivity() {
         closeButton.setOnClickListener { closeCheckout() }
         payButton.setOnClickListener { viewModel.onActionButtonTap() }
 
+        supportFragmentManager.setFragmentResultListener(PaymentResultBottomSheet.RESULT_KEY, this) { _, _ ->
+            viewModel.onCheckoutClosed()
+        }
+
         lifecycleScope.launch {
             viewModel.state.collect { state -> render(state) }
+        }
+
+        lifecycleScope.launch {
+            viewModel.events.collect { event ->
+                when (event) {
+                    is MainViewModelEvent.CheckoutClosed -> closeWithRedirect(event.redirectUri)
+                }
+            }
         }
 
         handleDeeplink(intent)
@@ -74,8 +89,26 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun closeCheckout() {
-        viewModel.onBackButtonTap()
+        viewModel.onCheckoutClosed()
+    }
+
+    private fun closeWithRedirect(redirectUri: Uri?) {
+        if (isFinishing || isDestroyed) return
+        if (redirectUri != null) openRedirect(redirectUri)
         finishAndRemoveTask()
+    }
+
+    private fun openRedirect(redirectUri: Uri) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, redirectUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (exception: ActivityNotFoundException) {
+            Log.w(LOG_TAG, "No activity found to handle redirect $redirectUri", exception)
+        }
+    }
+
+    private companion object {
+
+        const val LOG_TAG = "MainActivity"
     }
 
     private fun render(state: MainViewModelState) {
@@ -85,12 +118,35 @@ class MainActivity : AppCompatActivity() {
         errorTextView.isVisible = error
         contentGroup.isVisible = !loading && !error
         launchPromptTextView.isVisible = state is MainViewModelState.Idle
+        renderPaymentResultSheet(state)
+        renderButtonRow(state)
+    }
+
+    private fun renderPaymentResultSheet(state: MainViewModelState) {
         when (state) {
-            is MainViewModelState.Idle,
-            is MainViewModelState.Loading,
+            is MainViewModelState.PaymentSucceeded ->
+                PaymentResultBottomSheet.show(supportFragmentManager, isSuccess = true, reason = null)
+
+            is MainViewModelState.PaymentFailed ->
+                PaymentResultBottomSheet.show(supportFragmentManager, isSuccess = false, reason = state.reason)
+
+            MainViewModelState.Idle,
+            MainViewModelState.Loading,
+            MainViewModelState.Error,
+            is MainViewModelState.SignedIn,
+            -> PaymentResultBottomSheet.dismissIfShowing(supportFragmentManager)
+        }
+    }
+
+    private fun renderButtonRow(state: MainViewModelState) {
+        when (state) {
+            MainViewModelState.Idle,
+            MainViewModelState.Loading,
+            -> hideButtonRow()
+
             is MainViewModelState.PaymentSucceeded,
             is MainViewModelState.PaymentFailed,
-            -> hideButtonRow()
+            -> Unit
 
             is MainViewModelState.Error -> showTryAgainButton()
             is MainViewModelState.SignedIn -> showPayButton(state)
