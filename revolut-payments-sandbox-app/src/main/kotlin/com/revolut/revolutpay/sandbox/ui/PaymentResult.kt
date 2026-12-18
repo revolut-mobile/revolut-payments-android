@@ -1,6 +1,10 @@
 package com.revolut.revolutpay.sandbox.ui
 
-internal sealed interface PaymentResult {
+import android.os.Parcelable
+import kotlinx.parcelize.Parcelize
+
+@Parcelize
+internal sealed interface PaymentResult : Parcelable {
 
     data object Succeeded : PaymentResult
 

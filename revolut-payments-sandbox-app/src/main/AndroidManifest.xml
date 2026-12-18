@@ -11,10 +11,36 @@
         <activity
             android:name=".ui.MainActivity"
             android:exported="true"
-            android:launchMode="singleTop">
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <data
+                    android:host="app"
+                    android:path="/revolut-pay"
+                    android:scheme="revolut-payments-sandbox" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.RevPayActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="${applicationId}.LAUNCH_REVOLUT_PAY" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+
+                <data
+                    android:host="app"
+                    android:path="/payments-revolut-pay"
+                    android:scheme="revolut-payments-sandbox" />
             </intent-filter>
         </activity>
     </application>
