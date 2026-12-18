@@ -16,5 +16,5 @@ internal sealed interface MainViewModelState {
 
     data class PaymentFailed(val reason: String?) : MainViewModelState
 
-    data object Error : MainViewModelState
+    data class Error(val reason: String?) : MainViewModelState
 }

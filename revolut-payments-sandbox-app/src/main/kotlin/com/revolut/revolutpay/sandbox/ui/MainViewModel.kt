@@ -75,6 +75,11 @@ internal class MainViewModel(
         val result = when (val state = _state.value) {
             is MainViewModelState.PaymentSucceeded -> PaymentResult.Succeeded
             is MainViewModelState.PaymentFailed -> PaymentResult.Failed(state.reason)
+            is MainViewModelState.Error -> {
+                if (deepLink != null) cancelOngoingOrder(deepLink)
+                PaymentResult.Failed(state.reason)
+            }
+
             else -> {
                 if (deepLink != null) cancelOngoingOrder(deepLink)
                 PaymentResult.DroppedOff
@@ -85,7 +90,7 @@ internal class MainViewModel(
 
     private fun sendCheckoutClosedEvent(result: PaymentResult) {
         val redirectUri = deepLink?.let { RedirectUrlFactory.create(it, result) }
-        _events.trySend(MainViewModelEvent.CheckoutClosed(redirectUri))
+        _events.trySend(MainViewModelEvent.CheckoutClosed(result, redirectUri))
     }
 
     private fun cancelOngoingOrder(deepLink: DeepLinkData) {
@@ -128,8 +133,8 @@ internal class MainViewModel(
                 .getAccountPaymentMethod(deepLink.merchantPublicKey)
                 ?.id
             if (userPaymentMethodId == null) {
-                Log.w(LOG_TAG, "No Revolut account payment method available")
-                _state.value = MainViewModelState.Error
+                Log.w(LOG_TAG, NO_REVOLUT_ACCOUNT_PAYMENT_METHOD)
+                _state.value = MainViewModelState.Error(NO_REVOLUT_ACCOUNT_PAYMENT_METHOD)
             } else {
                 _state.value = MainViewModelState.SignedIn(userPaymentMethodId, deepLink.saveFor)
             }
@@ -137,7 +142,7 @@ internal class MainViewModel(
             throw cancellation
         } catch (throwable: Throwable) {
             Log.e(LOG_TAG, errorMessage(throwable), throwable)
-            _state.value = MainViewModelState.Error
+            _state.value = MainViewModelState.Error(errorMessage(throwable))
         }
     }
 
@@ -185,5 +190,7 @@ internal class MainViewModel(
     private companion object {
 
         const val LOG_TAG = "MainViewModel"
+        const val NO_REVOLUT_ACCOUNT_PAYMENT_METHOD =
+            "The user doesn't have a Revolut account payment method"
     }
 }

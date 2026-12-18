@@ -4,5 +4,5 @@ import android.net.Uri
 
 internal sealed interface MainViewModelEvent {
 
-    data class CheckoutClosed(val redirectUri: Uri?) : MainViewModelEvent
+    data class CheckoutClosed(val result: PaymentResult, val redirectUri: Uri?) : MainViewModelEvent
 }
