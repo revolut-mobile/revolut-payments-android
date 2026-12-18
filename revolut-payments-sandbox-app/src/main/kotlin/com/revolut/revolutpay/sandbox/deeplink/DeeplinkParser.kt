@@ -5,7 +5,7 @@ import android.net.Uri
 internal class DeeplinkParser {
 
     fun canHandle(uri: Uri): Boolean =
-        uri.scheme == SCHEME && uri.host == HOST && uri.path == PATH
+        uri.scheme == SCHEME && uri.host == HOST && uri.path in PATHS
 
     fun parse(uri: Uri): DeepLinkData? {
         if (!canHandle(uri)) return null
@@ -46,7 +46,9 @@ internal class DeeplinkParser {
 
         const val SCHEME = "revolut-payments-sandbox"
         const val HOST = "app"
-        const val PATH = "/revolut-pay"
+        val PATHS = setOf(PATH_REVOLUT_PAY, PATH_PAYMENTS_REVOLUT_PAY)
+        const val PATH_REVOLUT_PAY = "/revolut-pay"
+        const val PATH_PAYMENTS_REVOLUT_PAY = "/payments-revolut-pay"
 
         const val PUBLIC_KEY_PARAM = "publicKey"
         const val ORDER_TOKEN_PARAM = "orderToken"
