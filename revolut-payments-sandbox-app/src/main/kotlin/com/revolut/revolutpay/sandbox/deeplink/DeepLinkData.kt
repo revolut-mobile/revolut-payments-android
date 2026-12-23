@@ -12,6 +12,7 @@ internal data class DeepLinkData(
     val paymentTokenToConfirm: String?,
     val preferredMode: String?,
     val features: Set<String>,
+    val returnWithHash: Boolean,
 ) {
 
     val saveFor: String?

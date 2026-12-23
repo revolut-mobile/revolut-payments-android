@@ -23,6 +23,7 @@ internal class DeeplinkParser {
             paymentTokenToConfirm = uri.getQueryParameter(PAYMENT_TOKEN_PARAM),
             preferredMode = uri.getQueryParameter(PREFERRED_MODE_PARAM),
             features = features(uri),
+            returnWithHash = uri.getQueryParameter(RETURN_PARAMS_TYPE_PARAM) == HASH_VALUE,
         )
     }
 
@@ -66,5 +67,7 @@ internal class DeeplinkParser {
         const val PREFERRED_MODE_PARAM = "preferredMode"
         const val FEATURES_PARAM = "features"
         const val FEATURES_SEPARATOR = ","
+        const val RETURN_PARAMS_TYPE_PARAM = "returnParamsType"
+        const val HASH_VALUE = "hash"
     }
 }
