@@ -44,6 +44,9 @@ internal class CheckoutRepository(
         sandboxManagementService.acceptPayment(paymentToken)
     }
 
+    suspend fun getPayment(paymentToken: String): Payment =
+        publicCheckoutService.getPayment(paymentToken).toDomain()
+
     suspend fun failPayment(paymentToken: String) {
         publicCheckoutService.failPayment(paymentToken)
     }

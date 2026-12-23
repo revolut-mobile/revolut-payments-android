@@ -28,6 +28,9 @@ internal interface CheckoutService {
     @POST("api/public/payments/{paymentToken}/fail")
     suspend fun failPayment(@Path("paymentToken") paymentToken: String)
 
+    @GET("api/public/payments/{paymentToken}")
+    suspend fun getPayment(@Path("paymentToken") paymentToken: String): PaymentDto
+
     @POST("api/public/orders/{orderToken}/cancel")
     suspend fun cancelOrder(
         @Path("orderToken") orderToken: String,

@@ -7,7 +7,6 @@ internal sealed interface MainViewModelState {
     data object Loading : MainViewModelState
 
     data class SignedIn(
-        val userPaymentMethodId: String?,
         val saveFor: String?,
         val processing: Boolean = false,
         val paymentToken: String? = null,

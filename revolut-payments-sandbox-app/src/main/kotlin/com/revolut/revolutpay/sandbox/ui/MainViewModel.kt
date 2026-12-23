@@ -43,8 +43,10 @@ internal class MainViewModel(
 
     fun onDeepLink(deepLink: DeepLinkData) {
         if (this.deepLink == deepLink) return
-        val pendingPaymentToken = (_state.value as? MainViewModelState.SignedIn)?.paymentToken
-        cancelOngoingOrder(this.deepLink, pendingPaymentToken)
+        if (_state.value !is MainViewModelState.PaymentSucceeded) {
+            val pendingPaymentToken = (_state.value as? MainViewModelState.SignedIn)?.paymentToken
+            cancelOngoingOrder(this.deepLink, pendingPaymentToken)
+        }
         this.deepLink = deepLink
         flowJob?.cancel()
         flowJob = viewModelScope.launch { loadData(deepLink) }
@@ -64,7 +66,7 @@ internal class MainViewModel(
         val deepLink = requireNotNull(deepLink)
         _state.value = state.copy(processing = true)
         flowJob?.cancel()
-        flowJob = viewModelScope.launch { processPayment(deepLink, state.userPaymentMethodId) }
+        flowJob = viewModelScope.launch { processPayment(deepLink) }
     }
 
     fun tryAgain() {
@@ -123,7 +125,7 @@ internal class MainViewModel(
 
     private suspend fun loadData(deepLink: DeepLinkData) {
         if (deepLink.paymentTokenToConfirm != null) {
-            _state.value = MainViewModelState.SignedIn(userPaymentMethodId = null, saveFor = deepLink.saveFor)
+            _state.value = MainViewModelState.SignedIn(saveFor = deepLink.saveFor)
             return
         }
         _state.value = MainViewModelState.Loading
@@ -136,15 +138,7 @@ internal class MainViewModel(
                 phone = Configuration.Sandbox.PHONE,
                 otp = Configuration.Sandbox.OTP,
             )
-            val userPaymentMethodId = checkoutRepository
-                .getAccountPaymentMethod(deepLink.merchantPublicKey)
-                ?.id
-            if (userPaymentMethodId == null) {
-                Log.w(LOG_TAG, NO_REVOLUT_ACCOUNT_PAYMENT_METHOD)
-                _state.value = MainViewModelState.Error(NO_REVOLUT_ACCOUNT_PAYMENT_METHOD)
-            } else {
-                _state.value = MainViewModelState.SignedIn(userPaymentMethodId, deepLink.saveFor)
-            }
+            _state.value = MainViewModelState.SignedIn(deepLink.saveFor)
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
@@ -153,16 +147,18 @@ internal class MainViewModel(
         }
     }
 
-    private suspend fun processPayment(deepLink: DeepLinkData, userPaymentMethodId: String?) {
+    private suspend fun processPayment(deepLink: DeepLinkData) {
         var pendingPaymentToken: String? = null
         try {
-            val paymentTokenToConfirm = deepLink.paymentTokenToConfirm
-            when {
-                paymentTokenToConfirm != null -> checkoutRepository.acceptPayment(paymentTokenToConfirm)
-                userPaymentMethodId != null -> {
+            when (deepLink.paymentTokenToConfirm) {
+                null -> {
+                    val paymentMethodId = checkoutRepository
+                        .getAccountPaymentMethod(deepLink.merchantPublicKey)
+                        ?.id
+                        ?: throw PaymentFailedException(NO_REVOLUT_ACCOUNT_PAYMENT_METHOD)
                     val payment = checkoutRepository.initiatePayment(
                         orderToken = deepLink.orderToken,
-                        userPaymentMethodId = userPaymentMethodId,
+                        userPaymentMethodId = paymentMethodId,
                         saveFor = deepLink.saveFor,
                     )
                     when (payment.state) {
@@ -172,11 +168,15 @@ internal class MainViewModel(
                             pendingPaymentToken = payment.token
                             _state.value = (_state.value as MainViewModelState.SignedIn)
                                 .copy(paymentToken = payment.token)
-                            checkoutRepository.acceptPayment(payment.token)
+                            confirmPayment(payment.token)
                         }
                     }
                 }
-                else -> throw IllegalStateException("Neither payment token nor payment method available")
+
+                else -> {
+                    pendingPaymentToken = deepLink.paymentTokenToConfirm
+                    confirmPayment(deepLink.paymentTokenToConfirm)
+                }
             }
             currentCoroutineContext().ensureActive()
             _state.value = MainViewModelState.PaymentSucceeded(
@@ -192,6 +192,14 @@ internal class MainViewModel(
         }
     }
 
+    private suspend fun confirmPayment(paymentToken: String) {
+        checkoutRepository.acceptPayment(paymentToken)
+        val payment = checkoutRepository.getPayment(paymentToken)
+        if (payment.state != Payment.State.SUCCESS) {
+            throw PaymentFailedException(payment.reason)
+        }
+    }
+
     private fun failPaymentAsync(paymentToken: String) {
         applicationScope.launch {
             runCatching { checkoutRepository.failPayment(paymentToken) }
@@ -203,11 +211,18 @@ internal class MainViewModel(
     private fun errorMessage(throwable: Throwable): String =
         when (throwable) {
             is HttpException -> {
-                val errorBody = throwable.response()?.errorBody()?.string().orEmpty()
-                "HTTP ${throwable.code()} $errorBody"
+                logHttpErrorBody(throwable)
+                "HTTP ${throwable.code()}"
             }
             else -> throwable.message ?: throwable::class.java.simpleName
         }
+
+    private fun logHttpErrorBody(throwable: HttpException) {
+        runCatching { throwable.response()?.errorBody()?.string().orEmpty() }
+            .getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?.let { Log.e(LOG_TAG, "HTTP ${throwable.code()} error body: $it") }
+    }
 
     private companion object {
 

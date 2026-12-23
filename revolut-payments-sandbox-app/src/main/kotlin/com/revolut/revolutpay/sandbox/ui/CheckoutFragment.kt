@@ -36,6 +36,8 @@ internal class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
     private lateinit var footerTextView: TextView
     private lateinit var launchPromptTextView: TextView
 
+    private var lastHandledDeeplink: String? = null
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
@@ -79,10 +81,24 @@ internal class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
             }
         }
 
-        requireActivity().intent?.data?.let(::onDeeplink)
+        when {
+            savedInstanceState != null ->
+                savedInstanceState.getString(KEY_LAST_DEEPLINK)?.let { deeplinkString ->
+                    lastHandledDeeplink = deeplinkString
+                    onDeeplink(Uri.parse(deeplinkString))
+                }
+
+            else -> requireActivity().intent?.data?.let(::onDeeplink)
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        lastHandledDeeplink?.let { outState.putString(KEY_LAST_DEEPLINK, it) }
     }
 
     fun onDeeplink(uri: Uri) {
+        lastHandledDeeplink = uri.toString()
         deeplinkParser.parse(uri)?.let(viewModel::onDeepLink)
     }
 
@@ -184,5 +200,6 @@ internal class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
         const val CHECKOUT_RESULT_KEY = "CHECKOUT_RESULT"
         const val KEY_PAYMENT_RESULT = "PAYMENT_RESULT_PAYLOAD"
         const val KEY_REDIRECT_URI = "REDIRECT_URI"
+        private const val KEY_LAST_DEEPLINK = "LAST_DEEPLINK"
     }
 }
