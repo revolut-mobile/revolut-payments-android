@@ -42,6 +42,9 @@ internal class MainViewModel(
     private var flowJob: Job? = null
 
     fun onDeepLink(deepLink: DeepLinkData) {
+        if (this.deepLink == deepLink) return
+        val pendingPaymentToken = (_state.value as? MainViewModelState.SignedIn)?.paymentToken
+        cancelOngoingOrder(this.deepLink, pendingPaymentToken)
         this.deepLink = deepLink
         flowJob?.cancel()
         flowJob = viewModelScope.launch { loadData(deepLink) }
@@ -66,22 +69,25 @@ internal class MainViewModel(
 
     fun tryAgain() {
         if (_state.value !is MainViewModelState.Error) return
-        deepLink?.let(::onDeepLink)
+        val deepLink = requireNotNull(deepLink)
+        flowJob?.cancel()
+        flowJob = viewModelScope.launch { loadData(deepLink) }
     }
 
     fun onCheckoutClosed() {
         flowJob?.cancel()
         val deepLink = deepLink
+        val pendingPaymentToken = (_state.value as? MainViewModelState.SignedIn)?.paymentToken
         val result = when (val state = _state.value) {
             is MainViewModelState.PaymentSucceeded -> PaymentResult.Succeeded
             is MainViewModelState.PaymentFailed -> PaymentResult.Failed(state.reason)
             is MainViewModelState.Error -> {
-                if (deepLink != null) cancelOngoingOrder(deepLink)
+                cancelOngoingOrder(deepLink, pendingPaymentToken)
                 PaymentResult.Failed(state.reason)
             }
 
             else -> {
-                if (deepLink != null) cancelOngoingOrder(deepLink)
+                cancelOngoingOrder(deepLink, pendingPaymentToken)
                 PaymentResult.DroppedOff
             }
         }
@@ -93,11 +99,12 @@ internal class MainViewModel(
         _events.trySend(MainViewModelEvent.CheckoutClosed(result, redirectUri))
     }
 
-    private fun cancelOngoingOrder(deepLink: DeepLinkData) {
+    private fun cancelOngoingOrder(deepLink: DeepLinkData?, pendingPaymentToken: String?) {
+        if (deepLink == null) return
         applicationScope.launch {
             coroutineScope {
                 val operations = buildList {
-                    deepLink.paymentTokenToConfirm?.let { paymentToken ->
+                    (deepLink.paymentTokenToConfirm ?: pendingPaymentToken)?.let { paymentToken ->
                         add(async { runCatching { checkoutRepository.failPayment(paymentToken) } })
                     }
                     add(async {
@@ -147,6 +154,7 @@ internal class MainViewModel(
     }
 
     private suspend fun processPayment(deepLink: DeepLinkData, userPaymentMethodId: String?) {
+        var pendingPaymentToken: String? = null
         try {
             val paymentTokenToConfirm = deepLink.paymentTokenToConfirm
             when {
@@ -160,19 +168,33 @@ internal class MainViewModel(
                     when (payment.state) {
                         Payment.State.SUCCESS -> Unit
                         Payment.State.FAILURE -> throw PaymentFailedException(payment.reason)
-                        Payment.State.CHALLENGE -> checkoutRepository.acceptPayment(payment.token)
+                        Payment.State.CHALLENGE -> {
+                            pendingPaymentToken = payment.token
+                            _state.value = (_state.value as MainViewModelState.SignedIn)
+                                .copy(paymentToken = payment.token)
+                            checkoutRepository.acceptPayment(payment.token)
+                        }
                     }
                 }
                 else -> throw IllegalStateException("Neither payment token nor payment method available")
             }
             currentCoroutineContext().ensureActive()
-            _state.value = MainViewModelState.PaymentSucceeded
+            _state.value = MainViewModelState.PaymentSucceeded(
+                redirectAvailable = deepLink.returnUrl != null || deepLink.mobileReturnUrl != null,
+            )
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (throwable: Throwable) {
+            pendingPaymentToken?.let(::failPaymentAsync)
             val message = errorMessage(throwable)
             Log.e(LOG_TAG, message, throwable)
             _state.value = MainViewModelState.PaymentFailed(message)
+        }
+    }
+
+    private fun failPaymentAsync(paymentToken: String) {
+        applicationScope.launch {
+            runCatching { checkoutRepository.failPayment(paymentToken) }
         }
     }
 

@@ -117,10 +117,22 @@ internal class CheckoutFragment : Fragment(R.layout.fragment_checkout) {
     private fun renderPaymentResultSheet(state: MainViewModelState) {
         when (state) {
             is MainViewModelState.PaymentSucceeded ->
-                PaymentResultBottomSheet.show(activity?.supportFragmentManager ?: return, isSuccess = true, reason = null)
+                PaymentResultBottomSheet.show(
+                    activity?.supportFragmentManager ?: return,
+                    isSuccess = true,
+                    description = if (state.redirectAvailable) {
+                        getString(R.string.payment_successful_description)
+                    } else {
+                        null
+                    },
+                )
 
             is MainViewModelState.PaymentFailed ->
-                PaymentResultBottomSheet.show(activity?.supportFragmentManager ?: return, isSuccess = false, reason = state.reason)
+                PaymentResultBottomSheet.show(
+                    activity?.supportFragmentManager ?: return,
+                    isSuccess = false,
+                    description = state.reason ?: getString(R.string.payment_failed_description),
+                )
 
             is MainViewModelState.Idle,
             is MainViewModelState.Loading,

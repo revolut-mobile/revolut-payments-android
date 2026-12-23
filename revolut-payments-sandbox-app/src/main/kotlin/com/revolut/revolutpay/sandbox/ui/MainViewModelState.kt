@@ -10,9 +10,10 @@ internal sealed interface MainViewModelState {
         val userPaymentMethodId: String?,
         val saveFor: String?,
         val processing: Boolean = false,
+        val paymentToken: String? = null,
     ) : MainViewModelState
 
-    data object PaymentSucceeded : MainViewModelState
+    data class PaymentSucceeded(val redirectAvailable: Boolean) : MainViewModelState
 
     data class PaymentFailed(val reason: String?) : MainViewModelState
 
